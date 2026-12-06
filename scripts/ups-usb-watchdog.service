@@ -1,0 +1,6 @@
+[Unit]
+Description=Reset USB controller when Pudidun PD1000 UPS disappears
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/ups-usb-watchdog.sh

@@ -26,6 +26,21 @@
 - **飞牛保存配置后自动修复**（Path 监听）
 - **电池参数优化**（续航估算等）
 - **保留原生 UPS 事件回调**
+- **USB 端口自动复位**（设备掉线时复位控制器，见 `scripts/ups-usb-watchdog.*`）
+
+## 常见问题
+
+**Q：之前一直正常，某次插拔后驱动再也起不来，日志里一直报 `No appropriate HID device found` / `insufficient permissions on everything`？**
+
+A：先确认 `lsusb` 里有 `0001:0000`。有设备却匹配不上，最常见是 `ups.conf` 里写死的 `serial` 和设备实际序列号对不上（设备可能 `iSerial=0`）。删掉 `serial` 行即可，完整排查过程见 [`docs/案例-序列号不匹配导致驱动无法识别.md`](docs/案例-序列号不匹配导致驱动无法识别.md)。注意 `insufficient permissions` 只是 NUT 在“没匹配到任何设备”时的通用提示，不代表真的没权限。
+
+**Q：UPS 该插哪个 USB 口？**
+
+A：直插机身，不要经过任何 USB 集线器或长延长线。实测前面板最右下角的 USB 口最稳（`lsusb -t` 显示挂在 `1-4` 根端口下）；出现 `1-2.1` 这类带点的路径说明还在二级集线器后面，容易反复 `disabled by hub (EMI?)`。
+
+**Q：设备会莫名其妙掉线，`lsusb` 里时有时无？**
+
+A：这类廉价 UPS 的 USB 主控偶发掉线。可启用 `scripts/ups-usb-watchdog.timer`，每 30 分钟检查一次，掉线就复位 USB 控制器拉回来。
 
 ## 使用方法
 
@@ -55,11 +70,15 @@
 fnOS-Unsupported-UPS-Fix/
 ├── README.md
 ├── docs/
-│   └── 详细修复流程.md
+│   ├── 详细修复流程.md
+│   └── 案例-序列号不匹配导致驱动无法识别.md
 ├── scripts/
 │   ├── fix-ups-conf.py
-│   ├── boot-fix.sh
-│   └── fix-ups-conf.service
+│   ├── pd1000-boot-fix.sh
+│   ├── pd1000-fix-ups-conf.py
+│   ├── ups-usb-watchdog.sh
+│   ├── ups-usb-watchdog.service
+│   └── ups-usb-watchdog.timer
 └── LICENSE
 ```
 
